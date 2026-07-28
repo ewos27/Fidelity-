@@ -117,7 +117,7 @@ export async function GET(request: NextRequest) {
       ...deposits?.map(d => ({
         id: d.id,
         type: 'deposit',
-        user: d.users.email,
+        user: d.users?.[0]?.email ?? 'Unknown',
         amount: d.amount,
         status: d.status,
         time: d.created_at,
@@ -125,7 +125,7 @@ export async function GET(request: NextRequest) {
       ...withdrawals?.map(w => ({
         id: w.id,
         type: 'withdrawal',
-        user: w.users.email,
+        user: w.users?.[0]?.email ?? 'Unknown',
         amount: w.amount,
         status: w.status,
         time: w.created_at,
@@ -133,7 +133,7 @@ export async function GET(request: NextRequest) {
       ...kycDocuments?.map(k => ({
         id: k.id,
         type: 'kyc',
-        user: k.users.email,
+        user: k.users?.[0]?.email ?? 'Unknown',
         amount: 0,
         status: k.status,
         time: k.created_at,
@@ -141,7 +141,7 @@ export async function GET(request: NextRequest) {
       ...investments?.map(i => ({
         id: i.id,
         type: 'investment',
-        user: i.users.email,
+        user: i.users?.[0]?.email ?? 'Unknown',
         amount: i.amount,
         status: i.status,
         time: i.created_at,

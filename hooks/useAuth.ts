@@ -5,13 +5,13 @@ import { useRouter } from 'next/navigation'
 
 export function useAuth() {
   const [user, setUser] = useState<any>(null)
+  const [profile, setProfile] = useState<any>(null)
   const [loading, setLoading] = useState(true)
   const router = useRouter()
 
   useEffect(() => {
     const checkAuth = async () => {
       try {
-        // Get user info from the API
         const response = await fetch('/api/auth/me', { 
           credentials: 'include' 
         })
@@ -19,12 +19,15 @@ export function useAuth() {
         if (response.ok) {
           const userData = await response.json()
           setUser(userData)
+          setProfile(userData)
         } else {
           setUser(null)
+          setProfile(null)
         }
       } catch (error) {
         console.error('Error checking auth:', error)
         setUser(null)
+        setProfile(null)
       } finally {
         setLoading(false)
       }
@@ -35,10 +38,9 @@ export function useAuth() {
 
   const signOut = async () => {
     try {
-      // Clear local state first
       setUser(null)
+      setProfile(null)
       
-      // Call the API route for server-side logout
       const response = await fetch('/api/auth/signout', {
         method: 'POST',
         headers: {
@@ -52,17 +54,16 @@ export function useAuth() {
         throw new Error(errorData.error || 'Failed to sign out')
       }
       
-      // Redirect to home page
       router.push('/')
     } catch (error) {
       console.error('Sign out failed:', error)
-      // Even if there's an error, redirect to home page
       router.push('/')
     }
   }
 
   return {
     user,
+    profile,
     loading,
     signOut,
   }

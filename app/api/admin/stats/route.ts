@@ -100,9 +100,9 @@ export async function GET(request: NextRequest) {
         .lt('created_at', thirtyDaysAgo.toISOString())
     ]);
 
-    const monthlyGrowth = previousUsers && previousUsers > 0 
-      ? ((recentUsers - previousUsers) / previousUsers) * 100 
-      : recentUsers > 0 ? 100 : 0;
+    const monthlyGrowth = (previousUsers ?? 0) > 0
+      ? (((recentUsers ?? 0) - (previousUsers ?? 0)) / (previousUsers ?? 0)) * 100
+      : (recentUsers ?? 0) > 0 ? 100 : 0;
 
     const stats = {
       totalUsers: totalUsers || 0,

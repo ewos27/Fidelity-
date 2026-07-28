@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { requireAuth } from '@/lib/auth-helpers';
+import { createClient as createServerClient } from '@/lib/supabase/server';
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -8,24 +10,26 @@ const supabase = createClient(
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string; action: string } }
+  { params }: { params: Promise<{ id: string; action: string }> }
 ) {
   try {
-    // For now, let's use the admin user ID directly for testing
-    const adminUserId = 'c7750996-2ecc-4889-9be6-8d506acb9a9a'; // Admin user ID
+    const { id, action } = await params;
+    const auth = await requireAuth(request);
+    const { user: sessionUser } = auth;
 
-    // Verify admin status
-    const { data: user, error: userError } = await supabase
+    const serverSupabase = await createServerClient();
+    const { data: adminProfile, error: adminError } = await serverSupabase
       .from('users')
-      .select('is_admin')
-      .eq('id', adminUserId)
+      .select('id, is_admin')
+      .eq('id', sessionUser.id)
       .single();
 
-    if (userError || !user?.is_admin) {
+    if (adminError || !adminProfile?.is_admin) {
       return NextResponse.json({ error: 'Admin access required' }, { status: 403 });
     }
 
-    const { id, action } = params;
+    const adminUserId = adminProfile.id;
+
     const { notes } = await request.json();
 
     if (!['approve', 'reject'].includes(action)) {

@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { requireAuth } from '@/lib/auth-helpers';
+import { createClient as createServerClient } from '@/lib/supabase/server';
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -8,19 +10,21 @@ const supabase = createClient(
 
 export async function GET(request: NextRequest) {
   try {
-    // For now, let's use the admin user ID directly for testing
-    const adminUserId = 'c7750996-2ecc-4889-9be6-8d506acb9a9a'; // Admin user ID
+    const auth = await requireAuth(request);
+    const { user: sessionUser } = auth;
 
-    // Verify admin status
-    const { data: user, error: userError } = await supabase
+    const serverSupabase = await createServerClient();
+    const { data: adminProfile, error: adminError } = await serverSupabase
       .from('users')
-      .select('is_admin')
-      .eq('id', adminUserId)
+      .select('id, is_admin')
+      .eq('id', sessionUser.id)
       .single();
 
-    if (userError || !user?.is_admin) {
+    if (adminError || !adminProfile?.is_admin) {
       return NextResponse.json({ error: 'Admin access required' }, { status: 403 });
     }
+
+    const adminUserId = adminProfile.id;
 
     // Fetch recent activities from multiple tables
     const [
@@ -81,7 +85,7 @@ export async function GET(request: NextRequest) {
     ]);
 
     // Combine and format activities
-    const activities = [];
+    const activities: any[] = [];
 
     // Add user signups
     if (recentUsers) {
@@ -103,9 +107,9 @@ export async function GET(request: NextRequest) {
         activities.push({
           id: stake.id,
           type: 'stake_created',
-          user: `${stake.users.first_name} ${stake.users.last_name}`,
+          user: `${stake.users?.[0]?.first_name ?? ''} ${stake.users?.[0]?.last_name ?? ''}`.trim() || 'Unknown',
           amount: stake.amount,
-          pool: stake.staking_pools.name,
+          pool: stake.staking_pools?.[0]?.name ?? 'Unknown Pool',
           timestamp: stake.created_at,
           status: 'completed'
         });
@@ -118,9 +122,9 @@ export async function GET(request: NextRequest) {
         activities.push({
           id: investment.id,
           type: 'investment_made',
-          user: `${investment.users.first_name} ${investment.users.last_name}`,
+          user: `${investment.users?.[0]?.first_name ?? ''} ${investment.users?.[0]?.last_name ?? ''}`.trim() || 'Unknown',
           amount: investment.amount,
-          plan: investment.investment_plans.name,
+          plan: investment.investment_plans?.[0]?.name ?? 'Unknown Plan',
           timestamp: investment.created_at,
           status: 'completed'
         });
@@ -133,7 +137,7 @@ export async function GET(request: NextRequest) {
         activities.push({
           id: withdrawal.id,
           type: 'withdrawal_requested',
-          user: `${withdrawal.users.first_name} ${withdrawal.users.last_name}`,
+          user: `${withdrawal.users?.[0]?.first_name ?? ''} ${withdrawal.users?.[0]?.last_name ?? ''}`.trim() || 'Unknown',
           amount: withdrawal.amount,
           method: withdrawal.method,
           timestamp: withdrawal.created_at,
@@ -148,11 +152,11 @@ export async function GET(request: NextRequest) {
         activities.push({
           id: reward.id,
           type: 'reward_claimed',
-          user: `${reward.users.first_name} ${reward.users.last_name}`,
+          user: `${reward.users?.[0]?.first_name ?? ''} ${reward.users?.[0]?.last_name ?? ''}`.trim() || 'Unknown',
           amount: reward.amount,
           description: reward.description,
           timestamp: reward.created_at,
-          status: reward.status
+          status: (reward as any).status ?? 'completed'
         });
       });
     }

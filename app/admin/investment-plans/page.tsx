@@ -375,7 +375,7 @@ export default function AdminInvestmentPlansPage() {
                   <Button
                     size="sm"
                     variant="outline"
-                    onClick={() => handleDeletePlan(plan.id)}
+                    onClick={() => handleDeletePlan(String(plan.id))}
                     className="border-red-600 text-red-400 hover:bg-red-600/20"
                   >
                     <Trash2 className="w-4 h-4" />

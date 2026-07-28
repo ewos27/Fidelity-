@@ -8,9 +8,10 @@ const supabase = createClient(
 
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const { name, description, minInvestment, maxInvestment, dailyReturn, duration, status } = await request.json();
 
     // Validate required fields
@@ -43,7 +44,7 @@ export async function PUT(
         status,
         updated_at: new Date().toISOString(),
       })
-      .eq('id', params.id)
+      .eq('id', id)
       .select()
       .single();
 
@@ -65,14 +66,16 @@ export async function PUT(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
+
     // Check if there are any active investments in this plan
     const { data: investments, error: investmentsError } = await supabase
       .from('investments')
       .select('id')
-      .eq('plan_id', params.id)
+      .eq('plan_id', id)
       .eq('status', 'active');
 
     if (investmentsError) {
@@ -89,7 +92,7 @@ export async function DELETE(
     const { error } = await supabase
       .from('investment_plans')
       .delete()
-      .eq('id', params.id);
+      .eq('id', id);
 
     if (error) {
       console.error('Error deleting investment plan:', error);

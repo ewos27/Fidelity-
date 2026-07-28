@@ -9,7 +9,7 @@ const supabase = createClient(
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     console.log('🔍 Admin KYC Review API - Starting request...')
@@ -36,7 +36,8 @@ export async function POST(
 
     console.log('✅ Admin access verified')
 
-    const userId = params.id;
+    const { id } = await params;
+    const userId = id;
     const { status, notes } = await request.json();
 
     // Validate status

@@ -9,7 +9,7 @@ const supabase = createClient(
 
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     let adminUserId: string;
@@ -31,7 +31,8 @@ export async function PUT(
       return NextResponse.json({ error: 'Admin access required' }, { status: 403 });
     }
 
-    const traderId = params.id;
+    const { id } = await params;
+    const traderId = id;
     const updateData = await request.json();
 
     // Check if trader exists
@@ -87,7 +88,7 @@ export async function PUT(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     let adminUserId: string;
@@ -109,7 +110,8 @@ export async function DELETE(
       return NextResponse.json({ error: 'Admin access required' }, { status: 403 });
     }
 
-    const traderId = params.id;
+    const { id } = await params;
+    const traderId = id;
 
     // Check if trader exists
     const { data: existingTrader, error: traderCheckError } = await supabase

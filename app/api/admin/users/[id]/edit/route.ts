@@ -9,7 +9,7 @@ const supabase = createClient(
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     console.log('🔍 Admin Edit User API - Starting request...')
@@ -36,7 +36,8 @@ export async function POST(
 
     console.log('✅ Admin access verified')
 
-    const userId = params.id;
+    const { id } = await params;
+    const userId = id;
     const updateData = await request.json();
 
     console.log('📝 Updating user:', userId)
@@ -121,8 +122,8 @@ export async function POST(
       
       // Remove undefined values
       Object.keys(financialStatsData).forEach(key => {
-        if (financialStatsData[key] === undefined) {
-          delete financialStatsData[key];
+        if ((financialStatsData as Record<string, any>)[key] === undefined) {
+          delete (financialStatsData as Record<string, any>)[key];
         }
       });
       

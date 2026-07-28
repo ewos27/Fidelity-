@@ -85,9 +85,9 @@ export async function GET(request: NextRequest) {
       endDate: investment.end_date,
       status: investment.status,
       createdAt: investment.created_at,
-      planName: investment.investment_plans?.name || 'Custom Plan',
-      planDuration: investment.investment_plans?.duration || 30,
-      planDailyReturn: investment.investment_plans?.daily_return || investment.daily_return,
+      planName: investment.investment_plans?.[0]?.name || 'Custom Plan',
+      planDuration: investment.investment_plans?.[0]?.duration || 30,
+      planDailyReturn: investment.investment_plans?.[0]?.daily_return || investment.daily_return,
       progress: investment.status === 'active' ? 
         Math.min(100, ((new Date().getTime() - new Date(investment.start_date).getTime()) / 
         (new Date(investment.end_date).getTime() - new Date(investment.start_date).getTime())) * 100) : 100

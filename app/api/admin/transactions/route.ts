@@ -72,7 +72,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Combine and format transactions
-    const allTransactions = [];
+    const allTransactions: any[] = [];
 
     // Format deposits
     if (deposits) {

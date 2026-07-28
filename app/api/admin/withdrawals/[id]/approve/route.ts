@@ -5,10 +5,11 @@ import { emailService } from '@/lib/email';
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const withdrawalId = params.id;
+    const { id } = await params;
+    const withdrawalId = id;
     
     if (!withdrawalId) {
       return NextResponse.json({ error: 'Withdrawal ID is required' }, { status: 400 });
@@ -76,10 +77,11 @@ export async function POST(
     }
 
     // Update user balance (deduct the withdrawal amount)
+    const newBalance = user.wallet_balance - withdrawal.amount;
     const { error: balanceError } = await supabase
       .from('users')
       .update({ 
-        wallet_balance: supabase.raw(`wallet_balance - ${withdrawal.amount}`)
+        wallet_balance: newBalance
       })
       .eq('id', withdrawal.user_id);
 

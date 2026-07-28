@@ -9,9 +9,10 @@ const supabase = createClient(
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const auth = await requireAuth(request);
     const user = auth.user;
 
@@ -22,7 +23,7 @@ export async function POST(
         *,
         staking_pools(name)
       `)
-      .eq('id', params.id)
+      .eq('id', id)
       .eq('user_id', user.id)
       .single();
 
@@ -75,7 +76,7 @@ export async function POST(
         total_rewards_claimed: (stake.total_rewards_claimed || 0) + rewardsEarned,
         updated_at: now.toISOString()
       })
-      .eq('id', params.id);
+      .eq('id', id);
 
     if (updateError) {
       return NextResponse.json({ error: 'Failed to update stake' }, { status: 500 });

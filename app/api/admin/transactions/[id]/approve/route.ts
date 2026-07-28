@@ -288,17 +288,18 @@ export async function POST(
       transaction: updatedDeposit
     });
 
-  } catch (error) {
+  } catch (error: unknown) {
     console.error('❌ Error in admin approve transaction API:', error);
+    const errMsg = error instanceof Error ? error.message : String(error);
     
     // Return more specific error information
-    if (error.message === 'Unauthorized') {
+    if (errMsg === 'Unauthorized') {
       return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
     }
     
     return NextResponse.json({ 
       error: 'Internal server error',
-      details: error.message 
+      details: errMsg 
     }, { status: 500 });
   }
 } 

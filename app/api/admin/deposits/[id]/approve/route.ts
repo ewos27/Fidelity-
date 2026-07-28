@@ -5,10 +5,11 @@ import { emailService } from '@/lib/email';
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const depositId = params.id;
+    const { id } = await params;
+    const depositId = id;
     
     if (!depositId) {
       return NextResponse.json({ error: 'Deposit ID is required' }, { status: 400 });
@@ -61,11 +62,37 @@ export async function POST(
       return NextResponse.json({ error: 'Failed to approve deposit' }, { status: 500 });
     }
 
+    // Fetch current user balance
+    const { data: userBalanceData, error: balanceFetchError } = await supabase
+      .from('users')
+      .select('wallet_balance')
+      .eq('id', deposit.user_id)
+      .single();
+
+    if (balanceFetchError || !userBalanceData) {
+      console.error('Error fetching user balance:', balanceFetchError);
+      // Rollback deposit status if balance fetch fails
+      await supabase
+        .from('deposits')
+        .update({ 
+          status: 'pending',
+          processed_at: null,
+          approved_by: null,
+          approved_at: null
+        })
+        .eq('id', depositId);
+      
+      return NextResponse.json({ error: 'Failed to fetch user balance' }, { status: 500 });
+    }
+
+    const currentBalance = userBalanceData.wallet_balance || 0;
+    const newBalance = currentBalance + deposit.amount;
+
     // Update user balance
     const { error: balanceError } = await supabase
       .from('users')
       .update({ 
-        wallet_balance: supabase.raw(`wallet_balance + ${deposit.amount}`)
+        wallet_balance: newBalance
       })
       .eq('id', deposit.user_id);
 

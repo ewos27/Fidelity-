@@ -9,9 +9,10 @@ const supabase = createClient(
 
 export async function PUT(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const auth = await requireAuth(request);
     const user = auth.user;
 
@@ -48,7 +49,7 @@ export async function PUT(
         description,
         icon: icon || 'wallet'
       })
-      .eq('id', params.id)
+      .eq('id', id)
       .select()
       .single();
 
@@ -70,9 +71,10 @@ export async function PUT(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params;
     const auth = await requireAuth(request);
     const user = auth.user;
 
@@ -91,7 +93,7 @@ export async function DELETE(
     const { error } = await supabase
       .from('wallet_addresses')
       .delete()
-      .eq('id', params.id);
+      .eq('id', id);
 
     if (error) {
       console.error('Error deleting wallet address:', error);
