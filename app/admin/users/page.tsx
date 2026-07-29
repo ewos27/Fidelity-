@@ -21,7 +21,8 @@ import {
   Plus,
   Download,
   Upload,
-  RefreshCw
+  RefreshCw,
+  Trash2
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
@@ -64,6 +65,10 @@ export default function UserManagement() {
   });
   const [showEditModal, setShowEditModal] = useState(false);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [userToDelete, setUserToDelete] = useState<User | null>(null);
+  const [deletingUser, setDeletingUser] = useState(false);
+  const [confirmDeleteText, setConfirmDeleteText] = useState('');
   const [editForm, setEditForm] = useState({
     first_name: '',
     last_name: '',
@@ -314,6 +319,50 @@ export default function UserManagement() {
     }
   };
 
+  const handleDeleteUser = async () => {
+    if (!userToDelete) return;
+
+    try {
+      setDeletingUser(true);
+      const response = await fetch(`/api/admin/users/${userToDelete.id}`, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setShowDeleteModal(false);
+        setUserToDelete(null);
+        fetchUsers();
+
+        toast({
+          title: "User Deleted",
+          description: data.message || `${userToDelete.first_name} ${userToDelete.last_name} has been permanently deleted.`,
+        });
+      } else {
+        const errorData = await response.json();
+        console.error('Failed to delete user:', response.status, errorData);
+
+        toast({
+          title: "Delete Failed",
+          description: errorData.error || "Could not delete user",
+          variant: "destructive"
+        });
+      }
+    } catch (error) {
+      console.error('Error deleting user:', error);
+      toast({
+        title: "Delete Failed",
+        description: "Could not delete user. Please try again.",
+        variant: "destructive"
+      });
+    } finally {
+      setDeletingUser(false);
+    }
+  };
+
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
@@ -550,6 +599,7 @@ export default function UserManagement() {
                           <button
                             onClick={() => handleUserAction(user.id, 'suspend')}
                             className="text-red-400 hover:text-red-300 transition-colors"
+                            title="Suspend User"
                           >
                             <Ban className="w-4 h-4" />
                           </button>
@@ -557,10 +607,21 @@ export default function UserManagement() {
                           <button
                             onClick={() => handleUserAction(user.id, 'activate')}
                             className="text-green-400 hover:text-green-300 transition-colors"
+                            title="Activate User"
                           >
                             <CheckCircle className="w-4 h-4" />
                           </button>
                         )}
+                        <button
+                          onClick={() => {
+                            setUserToDelete(user);
+                            setShowDeleteModal(true);
+                          }}
+                          className="text-red-500 hover:text-red-400 transition-colors ml-1"
+                          title="Delete User (Permanent)"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -1074,6 +1135,108 @@ export default function UserManagement() {
                   Create User
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {showDeleteModal && userToDelete && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+          <div className="glass-modal p-8 max-w-md w-full">
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-2xl font-bold text-white">Delete User</h3>
+              <button
+                onClick={() => {
+                  setShowDeleteModal(false);
+                  setUserToDelete(null);
+                }}
+                className="text-gray-400 hover:text-white transition-colors"
+                disabled={deletingUser}
+              >
+                <XCircle className="w-6 h-6" />
+              </button>
+            </div>
+
+            <div className="mb-6">
+              <div className="flex items-center space-x-4 mb-4">
+                <div className="w-14 h-14 bg-gradient-to-r from-red-500 to-orange-500 rounded-full flex items-center justify-center flex-shrink-0">
+                  <AlertCircle className="w-7 h-7 text-white" />
+                </div>
+                <div>
+                  <p className="text-white font-semibold text-lg">
+                    {userToDelete.first_name} {userToDelete.last_name}
+                  </p>
+                  <p className="text-gray-400 text-sm">{userToDelete.email}</p>
+                </div>
+              </div>
+
+              <div className="bg-red-900/20 border border-red-500/40 rounded-lg p-4 space-y-2">
+                <p className="text-red-300 font-semibold">This action cannot be undone.</p>
+                <ul className="text-red-200/90 text-sm space-y-1 list-disc list-inside">
+                  <li>User account and profile will be permanently removed</li>
+                  <li>All deposit, withdrawal, investment, and staking records will be deleted</li>
+                  <li>User will no longer be able to log in</li>
+                  <li>Referral relationships will be broken</li>
+                </ul>
+              </div>
+
+              {userToDelete.is_admin && (
+                <div className="bg-yellow-900/20 border border-yellow-500/40 rounded-lg p-3 mt-3">
+                  <p className="text-yellow-300 text-sm">
+                    <Shield className="w-4 h-4 inline mr-2 -mt-0.5" />
+                    This user has <strong>admin privileges</strong>.
+                  </p>
+                </div>
+              )}
+
+              <div className="mt-4">
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  Type <span className="text-red-400 font-semibold">DELETE</span> to confirm
+                </label>
+                <input
+                  type="text"
+                  value={confirmDeleteText}
+                  onChange={(e) => setConfirmDeleteText(e.target.value)}
+                  placeholder="DELETE"
+                  className="glass-input w-full"
+                  autoFocus
+                />
+              </div>
+            </div>
+
+            <div className="flex gap-3">
+              <button
+                onClick={() => {
+                  setShowDeleteModal(false);
+                  setUserToDelete(null);
+                  setConfirmDeleteText('');
+                }}
+                disabled={deletingUser}
+                className="flex-1 glass-card py-3 rounded-lg text-white hover:bg-white/10 transition-colors disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  setConfirmDeleteText('');
+                  handleDeleteUser();
+                }}
+                disabled={deletingUser || confirmDeleteText.trim() !== 'DELETE'}
+                className="flex-1 bg-red-600 hover:bg-red-700 active:scale-95 disabled:bg-red-900 disabled:cursor-not-allowed py-3 rounded-lg text-white font-semibold transition-all"
+              >
+                {deletingUser ? (
+                  <span className="inline-flex items-center gap-2">
+                    <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
+                    Deleting...
+                  </span>
+                ) : (
+                  <>
+                    <Trash2 className="w-4 h-4 inline mr-2 -mt-0.5" />
+                    Permanently Delete
+                  </>
+                )}
+              </button>
             </div>
           </div>
         </div>
